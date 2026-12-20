@@ -85,3 +85,16 @@ async def test_fetch_maps_download_error(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "YoutubeDL", FakeYDL)
     with pytest.raises(NoMedia):
         await fetch_ytdlp(Link(Site.X, "1", "https://x.com/i/status/1"), tmp_path, None)
+
+
+def test_options_route_messages_to_logging(tmp_path, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG, logger="yt_dlp")
+    logger = ytdlp_options(tmp_path, None)["logger"]
+    logger.error("ERROR: [Instagram] x: There is no video in this post")
+    logger.warning("slow")
+    logger.debug("noise")
+    assert [(r.name, r.levelname) for r in caplog.records] == [
+        ("yt_dlp", "DEBUG"), ("yt_dlp", "DEBUG"), ("yt_dlp", "DEBUG")
+    ]

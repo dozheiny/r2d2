@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from pathlib import Path
 
 from yt_dlp import YoutubeDL
@@ -11,6 +12,17 @@ from r2d2.errors import BotError, ExtractError, LoginRequired, NoMedia, NotFound
 from r2d2.models import Link, MediaItem, MediaKind, Post
 
 YTDLP_FORMAT = "bv*[filesize<?48M]+ba/b[filesize<?48M]/bv*+ba/b"
+
+_log = logging.getLogger("yt_dlp")
+
+
+class _QuietLogger:
+    """yt-dlp prints errors to stderr even when quiet; failures already surface as exceptions."""
+
+    def debug(self, msg: str) -> None:
+        _log.debug(msg)
+
+    info = warning = error = debug
 
 
 def ytdlp_options(workdir: Path, cookies: Path | None) -> dict:
@@ -24,6 +36,7 @@ def ytdlp_options(workdir: Path, cookies: Path | None) -> dict:
         "playlist_items": "1:10",
         "socket_timeout": 20,
         "retries": 2,
+        "logger": _QuietLogger(),
     }
     if cookies is not None:
         options["cookiefile"] = str(cookies)
