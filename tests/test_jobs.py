@@ -100,7 +100,11 @@ async def test_concurrent_same_link_downloads_once(tmp_path):
     r, _, _ = runner(tmp_path, pipe)
     await asyncio.gather(r.handle(LINK, -100, 7), r.handle(LINK, -200, 8))
     assert pipe.extract_calls == 1 and len(pipe.sends) == 2
-    assert pipe.sends[1][2][0].media[0].file == "fid--100"  # second reply reused the first's file_ids
+    # Either chat may win the race; the other reply must reuse the winner's file_ids.
+    (first_chat, _, first_ops, _), (second_chat, _, second_ops, _) = pipe.sends
+    assert {first_chat, second_chat} == {-100, -200}
+    assert not isinstance(first_ops[0].media[0].file, str)  # fresh upload from a local file
+    assert second_ops[0].media[0].file == f"fid-{first_chat}"
 
 
 async def test_concurrent_failure_is_shared(tmp_path):
