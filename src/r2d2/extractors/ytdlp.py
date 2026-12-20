@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
 from pathlib import Path
 
 from yt_dlp import YoutubeDL
@@ -100,6 +101,12 @@ def _download(link: Link, workdir: Path, cookies: Path | None) -> Post:
 
 
 async def fetch_ytdlp(link: Link, workdir: Path, cookies: Path | None) -> Post:
+    if cookies is not None:
+        # yt-dlp writes its cookie jar back on exit (and may drop an expired session from it):
+        # give it a private copy so the owner's file is never modified, even when mounted read-only.
+        private = workdir / "ytdlp-cookies.txt"
+        shutil.copyfile(cookies, private)
+        cookies = private
     try:
         return await asyncio.to_thread(_download, link, workdir, cookies)
     except BotError:

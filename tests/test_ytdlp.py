@@ -98,3 +98,26 @@ def test_options_route_messages_to_logging(tmp_path, caplog):
     assert [(r.name, r.levelname) for r in caplog.records] == [
         ("yt_dlp", "DEBUG"), ("yt_dlp", "DEBUG"), ("yt_dlp", "DEBUG")
     ]
+
+
+async def test_readonly_cookie_file_is_not_written(monkeypatch, tmp_path):
+    """yt-dlp saves its cookie jar on exit; the owner's (read-only, shared) file must stay untouched."""
+    from yt_dlp import YoutubeDL
+
+    cookie_dir = tmp_path / "cookies"
+    cookie_dir.mkdir()
+    cookies = cookie_dir / "instagram.txt"
+    original = "# Netscape HTTP Cookie File\n"
+    cookies.write_text(original)
+    cookies.chmod(0o444)
+    cookie_dir.chmod(0o555)
+    workdir = tmp_path / "job"
+    workdir.mkdir()
+
+    monkeypatch.setattr(YoutubeDL, "extract_info", lambda self, url, download: load_fixture("ytdlp_ig_reel.json"))
+    try:
+        post = await fetch_ytdlp(Link(Site.INSTAGRAM, "Chunk8-jurw", "https://www.instagram.com/p/Chunk8-jurw/"), workdir, cookies)
+    finally:
+        cookie_dir.chmod(0o755)
+    assert len(post.items) == 1
+    assert cookies.read_text() == original
