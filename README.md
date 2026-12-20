@@ -20,7 +20,8 @@ reels without a login).
 1. **Create the bot.** In Telegram, talk to [@BotFather](https://t.me/BotFather): `/newbot`, copy
    the token.
 2. **Let it see group messages.** In BotFather: `/setprivacy` → pick your bot → **Disable**.
-   Without this the bot only sees commands, not pasted links.
+   Without this the bot only sees commands, not pasted links. If the bot is already in the group,
+   remove it and add it back: the change only applies to groups it joins afterwards.
 3. **Configure.** `cp .env.example .env`, then set `BOT_TOKEN`.
 4. **Find your group's id.** Put any placeholder in `ALLOWED_CHAT_IDS` (e.g. `-1`), start the bot
    (see *Run*), add it to your group and post anything. The log prints:
@@ -36,6 +37,7 @@ reels without a login).
 ### Instagram cookies
 
 Instagram blocks anonymous access to photo posts and carousels (reels still work without it).
+Shared links (`instagram.com/share/...`) also need it, because only gallery-dl can resolve them.
 
 1. Log in to Instagram in your browser with a **spare account** (automated use can get an account
    flagged).
