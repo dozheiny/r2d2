@@ -26,7 +26,7 @@ class _QuietLogger:
     info = warning = error = debug
 
 
-def ytdlp_options(workdir: Path, cookies: Path | None) -> dict:
+def ytdlp_options(workdir: Path, cookies: Path | None, proxy: str | None = None) -> dict:
     options = {
         "format": YTDLP_FORMAT,
         "outtmpl": str(workdir / "ytdlp_%(autonumber)s.%(ext)s"),
@@ -41,6 +41,8 @@ def ytdlp_options(workdir: Path, cookies: Path | None) -> dict:
     }
     if cookies is not None:
         options["cookiefile"] = str(cookies)
+    if proxy is not None:
+        options["proxy"] = proxy
     return options
 
 
@@ -94,13 +96,13 @@ def ytdlp_error(exc: BaseException) -> BotError:
     return ExtractError(f"yt-dlp: {message}")
 
 
-def _download(link: Link, workdir: Path, cookies: Path | None) -> Post:
-    with YoutubeDL(ytdlp_options(workdir, cookies)) as ydl:
+def _download(link: Link, workdir: Path, cookies: Path | None, proxy: str | None) -> Post:
+    with YoutubeDL(ytdlp_options(workdir, cookies, proxy)) as ydl:
         info = ydl.extract_info(link.url, download=True)
     return post_from_info(info, link)
 
 
-async def fetch_ytdlp(link: Link, workdir: Path, cookies: Path | None) -> Post:
+async def fetch_ytdlp(link: Link, workdir: Path, cookies: Path | None, proxy: str | None = None) -> Post:
     if cookies is not None:
         # yt-dlp writes its cookie jar back on exit (and may drop an expired session from it):
         # give it a private copy so the owner's file is never modified, even when mounted read-only.
@@ -108,7 +110,7 @@ async def fetch_ytdlp(link: Link, workdir: Path, cookies: Path | None) -> Post:
         shutil.copyfile(cookies, private)
         cookies = private
     try:
-        return await asyncio.to_thread(_download, link, workdir, cookies)
+        return await asyncio.to_thread(_download, link, workdir, cookies, proxy)
     except BotError:
         raise
     except Exception as exc:

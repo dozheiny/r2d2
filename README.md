@@ -68,10 +68,23 @@ docker compose logs -f
 
 ### Behind a proxy
 
-If Telegram is only reachable through a proxy, set `TELEGRAM_PROXY` (or the usual `HTTPS_PROXY`,
-which downloads use too). In Docker, `127.0.0.1` is the container itself: point it at the host
-instead (e.g. `http://host.docker.internal:2080` with
-`extra_hosts: ["host.docker.internal:host-gateway"]`), or run with `network_mode: host`.
+Set `PROXY` and everything goes through it: Telegram, FxTwitter, gallery-dl, yt-dlp and the
+media downloads.
+
+```sh
+PROXY=socks5h://127.0.0.1:1080          # SOCKS5, host names resolved by the proxy (recommended)
+PROXY=socks5://user:password@host:1080  # SOCKS5 with a login
+PROXY=http://127.0.0.1:8080             # HTTP proxy
+```
+
+`socks5h://` lets the proxy look up `instagram.com` and friends, so a censored local DNS doesn't
+matter; `socks5://` resolves names on this machine first (Telegram always goes the `socks5h` way).
+Without `PROXY`, the usual `HTTPS_PROXY` / `ALL_PROXY` variables are followed.
+`TELEGRAM_PROXY` overrides the proxy for Telegram only, e.g. when just Telegram is blocked.
+
+In Docker, `127.0.0.1` is the container itself: point it at the host instead (e.g.
+`socks5h://host.docker.internal:1080` with `extra_hosts: ["host.docker.internal:host-gateway"]`),
+or run with `network_mode: host`.
 
 ## Configuration (`.env`)
 
@@ -84,7 +97,8 @@ instead (e.g. `http://host.docker.internal:2080` with
 | `MAX_CONCURRENT_JOBS` | no | 4 | Links processed at the same time |
 | `DATA_DIR` | no | `data` | Where the cache database lives |
 | `LOG_LEVEL` | no | INFO | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
-| `TELEGRAM_PROXY` | no | from `HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY` | Proxy for api.telegram.org (`http://` or `socks5://`) |
+| `PROXY` | no | — | Proxy for everything: `socks5h://host:port`, `socks5://user:pass@host:port` or `http://host:port` |
+| `TELEGRAM_PROXY` | no | `PROXY`, else `HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY` | Proxy for api.telegram.org only |
 
 ## When a site changes
 

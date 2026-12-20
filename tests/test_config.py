@@ -64,6 +64,8 @@ def test_error_copy():
         ({"HTTPS_PROXY": "http://127.0.0.1:2080"}, "http://127.0.0.1:2080"),
         ({"https_proxy": "http://127.0.0.1:2081"}, "http://127.0.0.1:2081"),
         ({"ALL_PROXY": "socks5://127.0.0.1:1080"}, "socks5://127.0.0.1:1080"),
+        # aiogram always resolves names on the proxy, so socks5h is plain socks5 for it
+        ({"ALL_PROXY": "socks5h://127.0.0.1:1080"}, "socks5://127.0.0.1:1080"),
         ({"HTTPS_PROXY": "http://env:1", "TELEGRAM_PROXY": "socks5://tg:2"}, "socks5://tg:2"),
     ],
 )
@@ -74,7 +76,7 @@ def test_telegram_proxy_from_env(extra, expected):
 @pytest.mark.parametrize(
     "extra",
     [
-        {"ALL_PROXY": "socks5h://127.0.0.1:1080"},
+        {"ALL_PROXY": "socks4a://127.0.0.1:1080"},
         {"HTTPS_PROXY": "https://proxy.example:443"},
         {"HTTPS_PROXY": "http://proxy.example"},
         {"TELEGRAM_PROXY": "ftp://proxy.example:21"},
@@ -86,7 +88,7 @@ def test_unusable_telegram_proxy_is_config_error(extra):
 
 
 def test_explicit_telegram_proxy_overrides_unusable_env():
-    s = Settings.from_env({**BASE, "ALL_PROXY": "socks5h://h:1", "TELEGRAM_PROXY": "socks5://127.0.0.1:1080"})
+    s = Settings.from_env({**BASE, "ALL_PROXY": "https://h:1", "TELEGRAM_PROXY": "socks5://127.0.0.1:1080"})
     assert s.telegram_proxy == "socks5://127.0.0.1:1080"
 
 
@@ -100,3 +102,50 @@ def test_env_example_loads_once_token_is_filled_in():
             env[key.strip()] = value.strip()
     env["BOT_TOKEN"] = "123:abc"
     assert Settings.from_env(env).allowed_chat_ids
+
+
+def test_proxy_defaults_to_none():
+    assert Settings.from_env(BASE).proxy is None
+
+
+@pytest.mark.parametrize(
+    "value,telegram",
+    [
+        ("socks5://127.0.0.1:1080", "socks5://127.0.0.1:1080"),
+        ("socks5://user:p%40ss@proxy.example:1080", "socks5://user:p%40ss@proxy.example:1080"),
+        ("socks5h://127.0.0.1:1080", "socks5://127.0.0.1:1080"),
+        ("socks5h://user:pw@127.0.0.1:1080", "socks5://user:pw@127.0.0.1:1080"),
+        ("http://127.0.0.1:2080", "http://127.0.0.1:2080"),
+    ],
+)
+def test_proxy_routes_everything(value, telegram):
+    s = Settings.from_env({**BASE, "PROXY": value, "HTTPS_PROXY": "http://env:1"})
+    assert s.proxy == value  # downloads keep socks5h (names resolved by the proxy)
+    assert s.telegram_proxy == telegram
+
+
+def test_telegram_proxy_overrides_proxy_for_telegram_only():
+    s = Settings.from_env({**BASE, "PROXY": "socks5://all:1080", "TELEGRAM_PROXY": "http://tg:8080"})
+    assert (s.proxy, s.telegram_proxy) == ("socks5://all:1080", "http://tg:8080")
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["socks5://127.0.0.1", "https://proxy.example:443", "socks4://127.0.0.1:1080", "127.0.0.1:1080", "socks5://:1080"],
+)
+def test_unusable_proxy_is_config_error(value):
+    with pytest.raises(ConfigError, match=r"^PROXY="):
+        Settings.from_env({**BASE, "PROXY": value})
+
+
+@pytest.mark.parametrize(
+    "url,shown",
+    [
+        ("socks5h://user:secret@proxy.example:1080", "socks5h://proxy.example:1080"),
+        ("http://127.0.0.1:2080", "http://127.0.0.1:2080"),
+    ],
+)
+def test_redact_proxy_hides_login(url, shown):
+    from r2d2.config import redact_proxy
+
+    assert redact_proxy(url) == shown

@@ -21,6 +21,7 @@ class ExtractContext:
     client: httpx.AsyncClient
     ig_cookies: Path | None
     x_cookies: Path | None
+    proxy: str | None = None
 
 
 async def _attempt(name: str, link: Link, call: Awaitable[Post]) -> Post | BotError:
@@ -47,7 +48,7 @@ async def _extract_x(link: Link, ctx: ExtractContext, workdir: Path) -> Post:
     errors = [result]
     for name, call in (
         ("gallery-dl", lambda: gallerydl.fetch_gallerydl(link)),
-        ("yt-dlp", lambda: ytdlp.fetch_ytdlp(link, workdir, ctx.x_cookies)),
+        ("yt-dlp", lambda: ytdlp.fetch_ytdlp(link, workdir, ctx.x_cookies, proxy=ctx.proxy)),
     ):
         result = await _attempt(name, link, call())
         if isinstance(result, Post):
@@ -72,7 +73,7 @@ async def _extract_instagram(link: Link, ctx: ExtractContext, workdir: Path) -> 
     if isinstance(first, Post) and first.items:
         return first
 
-    second = await _attempt("yt-dlp", link, ytdlp.fetch_ytdlp(link, workdir, ctx.ig_cookies))
+    second = await _attempt("yt-dlp", link, ytdlp.fetch_ytdlp(link, workdir, ctx.ig_cookies, proxy=ctx.proxy))
     if isinstance(second, Post) and second.items:
         return second
 

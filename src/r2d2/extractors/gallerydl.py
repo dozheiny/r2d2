@@ -19,8 +19,9 @@ _VIDEO_EXTENSIONS = {"mp4", "mov", "webm", "m4v"}
 _X_TYPES = {"photo": MediaKind.PHOTO, "video": MediaKind.VIDEO, "animated_gif": MediaKind.GIF}
 
 
-def configure_gallerydl(ig_cookies: Path | None, x_cookies: Path | None) -> None:
+def configure_gallerydl(ig_cookies: Path | None, x_cookies: Path | None, proxy: str | None = None) -> None:
     gdl_config.set(("extractor",), "timeout", 20)
+    gdl_config.set(("extractor",), "proxy", proxy)  # None: follow HTTPS_PROXY / ALL_PROXY from the environment
     # Defaults are built for bulk scraping (Instagram: 6-12 s between requests, 4 x 60 s on HTTP 429).
     # A chat bot fetches one post at a time and must answer in seconds; still pace Instagram a little
     # to limit the risk of the cookie account being flagged.

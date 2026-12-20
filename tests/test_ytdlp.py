@@ -121,3 +121,31 @@ async def test_readonly_cookie_file_is_not_written(monkeypatch, tmp_path):
         cookie_dir.chmod(0o755)
     assert len(post.items) == 1
     assert cookies.read_text() == original
+
+
+def test_options_include_proxy(tmp_path):
+    assert ytdlp_options(tmp_path, None, "socks5h://127.0.0.1:1080")["proxy"] == "socks5h://127.0.0.1:1080"
+    assert "proxy" not in ytdlp_options(tmp_path, None)
+
+
+def test_ytdlp_goes_through_socks_proxy(socks_proxy, tmp_path):
+    from yt_dlp import YoutubeDL
+
+    with YoutubeDL(ytdlp_options(tmp_path, None, socks_proxy.url())) as ydl:
+        assert ydl.urlopen("http://yt.example/").read() == b"ok"
+    assert socks_proxy.seen == [("yt.example", 80)]
+
+
+async def test_fetch_passes_proxy(monkeypatch, tmp_path):
+    from yt_dlp import YoutubeDL
+
+    seen = []
+
+    def fake_extract(self, url, download):
+        seen.append(self.params.get("proxy"))
+        return load_fixture("ytdlp_ig_reel.json")
+
+    monkeypatch.setattr(YoutubeDL, "extract_info", fake_extract)
+    link = Link(Site.INSTAGRAM, "Chunk8-jurw", "https://www.instagram.com/p/Chunk8-jurw/")
+    await fetch_ytdlp(link, tmp_path, None, proxy="socks5h://127.0.0.1:1080")
+    assert seen == ["socks5h://127.0.0.1:1080"]

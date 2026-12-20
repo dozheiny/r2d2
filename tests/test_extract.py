@@ -32,8 +32,9 @@ def stub(monkeypatch, fx=None, gdl=None, ytdl=None):
     async def fake_gdl(link):
         return outcome("gdl", gdl)
 
-    async def fake_ytdl(link, workdir, cookies):
+    async def fake_ytdl(link, workdir, cookies, proxy=None):
         calls.append(("cookies", cookies))
+        calls.append(("proxy", proxy))
         return outcome("ytdl", ytdl)
 
     monkeypatch.setattr(extractors.twitter, "fetch_fxtwitter", fake_fx)
@@ -130,3 +131,11 @@ async def test_ig_empty_everywhere_is_no_media(monkeypatch, tmp_path):
     stub(monkeypatch, gdl=make_post(IG_LINK, "gallery-dl", 0), ytdl=NoMedia("no video"))
     with pytest.raises(NoMedia):
         await extract(IG_LINK, CTX, tmp_path)
+
+
+@pytest.mark.parametrize("link", [X_LINK, IG_LINK])
+async def test_proxy_reaches_ytdlp(monkeypatch, tmp_path, link):
+    calls = stub(monkeypatch, fx=ExtractError("down"), gdl=ExtractError("down"), ytdl=make_post(link, "yt-dlp"))
+    ctx = ExtractContext(client=None, ig_cookies=None, x_cookies=None, proxy="socks5h://127.0.0.1:1080")
+    assert (await extract(link, ctx, tmp_path)).source == "yt-dlp"
+    assert ("proxy", "socks5h://127.0.0.1:1080") in calls

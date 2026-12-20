@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import shutil
 import sys
 import tempfile
@@ -23,18 +24,18 @@ from r2d2.media import prepare
 from r2d2.sender import plan_sends
 
 
-async def run(url: str, ig_cookies: Path | None, x_cookies: Path | None, keep: bool) -> int:
+async def run(url: str, ig_cookies: Path | None, x_cookies: Path | None, keep: bool, proxy: str | None) -> int:
     links = find_links(url)
     if not links:
         print(f"not a supported link: {url}")
         return 1
     link = links[0]
-    configure_gallerydl(ig_cookies, x_cookies)
+    configure_gallerydl(ig_cookies, x_cookies, proxy)
     workdir = Path(tempfile.mkdtemp(prefix="r2d2-smoke-"))
     started = time.monotonic()
     try:
-        async with make_client() as client:
-            post = await extract(link, ExtractContext(client, ig_cookies, x_cookies), workdir)
+        async with make_client(proxy) as client:
+            post = await extract(link, ExtractContext(client, ig_cookies, x_cookies, proxy), workdir)
             t_extract = time.monotonic() - started
             media = await prepare(await download_items(client, post, workdir), workdir)
         caption = build_caption(post)
@@ -71,8 +72,13 @@ def main() -> None:
     parser.add_argument("--ig-cookies", type=Path)
     parser.add_argument("--x-cookies", type=Path)
     parser.add_argument("--keep", action="store_true", help="keep downloaded files and print their folder")
+    parser.add_argument(
+        "--proxy",
+        default=os.environ.get("PROXY") or None,
+        help="e.g. socks5h://127.0.0.1:1080 (default: $PROXY; otherwise HTTPS_PROXY/ALL_PROXY are followed)",
+    )
     args = parser.parse_args()
-    sys.exit(asyncio.run(run(args.url, args.ig_cookies, args.x_cookies, args.keep)))
+    sys.exit(asyncio.run(run(args.url, args.ig_cookies, args.x_cookies, args.keep, args.proxy)))
 
 
 if __name__ == "__main__":

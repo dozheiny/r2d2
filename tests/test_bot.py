@@ -115,3 +115,18 @@ async def test_make_bot_uses_proxy():
     finally:
         await proxied.session.close()
         await direct.session.close()
+
+
+async def test_telegram_goes_through_socks_proxy(socks_proxy):
+    from r2d2.bot import make_bot
+    from r2d2.config import Settings
+
+    env = {"BOT_TOKEN": "123456:" + "A" * 35, "ALLOWED_CHAT_IDS": "-1", "PROXY": socks_proxy.url("socks5h")}
+    bot = make_bot(Settings.from_env(env))
+    try:
+        session = await bot.session.create_session()
+        async with session.get("http://tg.example/") as response:
+            assert await response.text() == "ok"
+    finally:
+        await bot.session.close()
+    assert socks_proxy.seen == [("tg.example", 80)]  # name resolved by the proxy, not locally

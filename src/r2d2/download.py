@@ -17,8 +17,10 @@ BROWSER_UA = (
 )
 
 
-def make_client() -> httpx.AsyncClient:
+def make_client(proxy: str | None = None) -> httpx.AsyncClient:
+    """Shared HTTP client; without ``proxy`` it follows HTTPS_PROXY / ALL_PROXY from the environment."""
     return httpx.AsyncClient(
+        proxy=proxy,
         follow_redirects=True,
         timeout=httpx.Timeout(60, connect=10),
         limits=httpx.Limits(max_connections=20),

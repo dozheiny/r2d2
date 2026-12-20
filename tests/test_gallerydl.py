@@ -114,3 +114,23 @@ def test_configure_bounds_waiting(tmp_path):
     assert gdl_config.get(("extractor", "instagram"), "sleep-request") == "2.0-4.0"
     assert gdl_config.get(("extractor",), "sleep-429") == 10
     assert gdl_config.get(("extractor",), "retries") == 1
+
+
+def test_configure_sets_and_clears_proxy():
+    configure_gallerydl(None, None, "socks5h://127.0.0.1:1080")
+    assert gdl_config.get(("extractor",), "proxy") == "socks5h://127.0.0.1:1080"
+    configure_gallerydl(None, None)
+    assert gdl_config.get(("extractor",), "proxy") is None
+
+
+def test_gallerydl_requests_go_through_socks_proxy(socks_proxy):
+    from gallery_dl import extractor
+
+    configure_gallerydl(None, None, socks_proxy.url())
+    try:
+        ex = extractor.find("https://www.instagram.com/p/DAbCdEfGhIj/")
+        ex.initialize()
+        assert ex.request("http://ig.example/", retries=0).text == "ok"
+    finally:
+        configure_gallerydl(None, None)
+    assert socks_proxy.seen == [("ig.example", 80)]

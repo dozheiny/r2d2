@@ -11,7 +11,7 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.types import Message
 
 from r2d2.cache import FileCache
-from r2d2.config import Settings
+from r2d2.config import Settings, redact_proxy
 from r2d2.download import make_client
 from r2d2.extractors import ExtractContext
 from r2d2.extractors.gallerydl import configure_gallerydl
@@ -83,20 +83,22 @@ async def main() -> None:
     for noisy in ("httpx", "aiogram.event"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    configure_gallerydl(settings.ig_cookies, settings.x_cookies)
-    client = make_client()
+    configure_gallerydl(settings.ig_cookies, settings.x_cookies, settings.proxy)
+    client = make_client(settings.proxy)
     bot = make_bot(settings)
     runner = JobRunner(
         bot=bot,
         cache=FileCache(settings.data_dir / "cache.sqlite3"),
-        ctx=ExtractContext(client, settings.ig_cookies, settings.x_cookies),
+        ctx=ExtractContext(client, settings.ig_cookies, settings.x_cookies, settings.proxy),
         max_jobs=settings.max_concurrent_jobs,
     )
     dp = build_dispatcher(AccessGate(settings.allowed_chat_ids), runner)
 
     log.info("serving chats: %s", ", ".join(str(c) for c in sorted(settings.allowed_chat_ids)))
     if settings.telegram_proxy:
-        log.info("reaching Telegram through proxy %s", settings.telegram_proxy.split("@")[-1])
+        log.info("reaching Telegram through proxy %s", redact_proxy(settings.telegram_proxy))
+    if settings.proxy:
+        log.info("fetching posts and media through proxy %s", redact_proxy(settings.proxy))
     if settings.ig_cookies is None:
         log.warning("IG_COOKIES is not set: Instagram photo posts will fail, reels still work")
     try:

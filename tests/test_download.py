@@ -86,3 +86,10 @@ async def test_make_client_accepts_socks_proxy_env(monkeypatch):
     monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:1080")
     async with make_client() as client:
         assert client.follow_redirects is True
+
+
+async def test_client_goes_through_socks_proxy(socks_proxy):
+    async with make_client(socks_proxy.url()) as client:
+        response = await client.get("http://media.example/a.jpg")
+    assert response.text == "ok"
+    assert socks_proxy.seen == [("media.example", 80)]  # name resolved by the proxy (socks5h)

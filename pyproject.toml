@@ -10,6 +10,7 @@ dependencies = [
     "gallery-dl>=1.32.22",
     "yt-dlp>=2026.12.12",
     "aiohttp-socks>=0.10",
+    "pysocks>=1.7",
 ]
 
 [project.scripts]
