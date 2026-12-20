@@ -90,3 +90,18 @@ def test_run_gallerydl_unsupported_url_returns_exception():
 
     data, exc = run_gallerydl("https://example.invalid/nothing")
     assert data == [] and exc is not None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "HTTP redirect to login page (https://www.instagram.com/accounts/login/?next=/p/x/)",
+        "HTTP redirect to challenge page (https://www.instagram.com/challenge/)",
+    ],
+)
+def test_login_redirect_is_login_required(message):
+    assert isinstance(gallerydl_error(exception.AbortExtraction(message)), LoginRequired)
+
+
+def test_other_abort_is_generic():
+    assert isinstance(gallerydl_error(exception.AbortExtraction("'Unavailable'")), ExtractError)

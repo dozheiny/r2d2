@@ -104,6 +104,8 @@ def gallerydl_error(exc: BaseException) -> BotError:
         return LoginRequired(message)
     if isinstance(exc, gdl_exc.NotFoundError):
         return NotFound(message)
+    if isinstance(exc, gdl_exc.AbortExtraction) and ("login" in message.lower() or "challenge" in message.lower()):
+        return LoginRequired(message)  # Instagram bounced the session to its login/challenge page
     if isinstance(exc, gdl_exc.HttpError):
         status = getattr(exc, "status", 0)
         if status in (401, 403) or message.startswith(("'401", "'403")):
