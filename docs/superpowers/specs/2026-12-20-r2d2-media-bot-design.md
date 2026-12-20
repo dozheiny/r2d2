@@ -75,7 +75,8 @@ src/r2d2/
   extractors/
     __init__.py      extract(link) -> Post   (per-site chain with fallback)
     twitter.py       FxTwitter client + parse_fxtwitter(json) -> Post
-    instagram.py     gallery-dl DataJob wrapper + parse_gallerydl(messages) -> Post
+    gallerydl.py     gallery-dl DataJob wrapper + parse_gallerydl(messages) -> Post
+                     (Instagram primary, X fallback)
     ytdlp.py         yt-dlp fallback: extract + download videos
   download.py        parallel async download of a Post's items -> list[LocalMedia]
   media.py           ffprobe, thumbnail, faststart remux, shrink-to-fit
@@ -109,9 +110,8 @@ class MediaItem:
 
 @dataclass
 class Post:
-    site: str                  # "x" | "instagram"
-    post_id: str
-    url: str                   # canonical link shown in caption
+    link: Link                 # site, post_id, canonical url, cache key
+    url: str                   # link shown in caption (source's own URL if known)
     author_name: str | None
     author_handle: str | None
     text: str                  # caption / tweet text, may be ""
@@ -143,9 +143,11 @@ Variant choice (`select_variant`): among mp4 variants, take the highest
 bitrate whose estimated size `bitrate × duration / 8 × 1.1` is ≤ 48 MB; if
 none fit, take the lowest-bitrate mp4. Unknown duration → highest bitrate.
 
-**Instagram (`instagram.py`)** — run gallery-dl in-process
-(`gallery_dl.job.DataJob`) in a worker thread, configured once at startup
-with `extractor.instagram.cookies = IG_COOKIES` and `videos = true`. Map
+**Instagram (`gallerydl.py`)** — run gallery-dl in-process
+(`gallery_dl.job.DataJob(url, file=None)`, read `job.data` and
+`job.exception`) in a worker thread, configured once at startup with
+`extractor.instagram.cookies = IG_COOKIES` and `extractor.instagram.videos =
+"merged"` (progressive mp4 with sound, no DASH); `audio` stays off. Map
 gallery-dl messages of type 3 (`[3, url, metadata]`): `description` → text,
 `username` → handle, `fullname` → name, `post_shortcode` → id, and per item
 `extension`/`video_url` → kind, `width`, `height`.

@@ -1,0 +1,127 @@
+{
+ "code": 200,
+ "message": "OK",
+ "tweet": {
+  "url": "https://x.com/gifauthor/status/1575199173472927762",
+  "id": "1575199173472927762",
+  "text": "gif test",
+  "raw_text": {
+   "text": "gif test"
+  },
+  "author": {
+   "screen_name": "gifauthor",
+   "url": "https://x.com/Rizdraws",
+   "id": "1217167793541480450",
+   "followers": 749628,
+   "following": 701,
+   "likes": 95213,
+   "media_count": 1423,
+   "name": "Gif Author",
+   "description": "Digital artist. NSFW. I draw tons of pretty gals (and guys)\nESP / ENG\nSTORE: https://www.rizdraws.com/",
+   "raw_description": {
+    "text": "Digital artist. NSFW. I draw tons of pretty gals (and guys)\nESP / ENG\nSTORE: https://t.co/2ScrmrPnrw",
+    "facets": [
+     {
+      "type": "url",
+      "indices": [
+       77,
+       100
+      ],
+      "original": "https://t.co/2ScrmrPnrw",
+      "replacement": "https://www.rizdraws.com/",
+      "display": "rizdraws.com"
+     }
+    ]
+   },
+   "location": "Spain",
+   "banner_url": "https://pbs.twimg.com/profile_banners/1217167793541480450/1781868125",
+   "avatar_url": "https://pbs.twimg.com/profile_images/1590791470583357440/EyIrUF5-_200x200.jpg",
+   "joined": "Tue Jan 14 19:35:07 +0000 2020",
+   "protected": false,
+   "website": {
+    "url": "https://www.rizdraws.com/",
+    "display_url": "rizdraws.com"
+   },
+   "verification": {
+    "verified": false,
+    "verified_at": null,
+    "type": null
+   },
+   "avatar_color": null
+  },
+  "replies": 3,
+  "retweets": 5,
+  "likes": 201,
+  "bookmarks": 38,
+  "quotes": 0,
+  "created_at": "Wed Sep 28 19:02:03 +0000 2022",
+  "created_timestamp": 1664391723,
+  "possibly_sensitive": true,
+  "views": null,
+  "is_note_tweet": false,
+  "community_note": null,
+  "lang": "en",
+  "media": {
+   "all": [
+    {
+     "id": "1575199163847000068",
+     "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+     "thumbnail_url": "https://pbs.twimg.com/tweet_video_thumb/Fdw7SzOXwAQQ-fA.jpg",
+     "duration": 0,
+     "width": 498,
+     "height": 276,
+     "format": "video/mp4",
+     "type": "gif",
+     "formats": [
+      {
+       "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+       "bitrate": 0,
+       "container": "mp4",
+       "codec": "h264"
+      }
+     ],
+     "publisher": null,
+     "variants": [
+      {
+       "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+       "bitrate": 0,
+       "content_type": "video/mp4"
+      }
+     ]
+    }
+   ],
+   "videos": [
+    {
+     "id": "1575199163847000068",
+     "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+     "thumbnail_url": "https://pbs.twimg.com/tweet_video_thumb/Fdw7SzOXwAQQ-fA.jpg",
+     "duration": 0,
+     "width": 498,
+     "height": 276,
+     "format": "video/mp4",
+     "type": "gif",
+     "formats": [
+      {
+       "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+       "bitrate": 0,
+       "container": "mp4",
+       "codec": "h264"
+      }
+     ],
+     "publisher": null,
+     "variants": [
+      {
+       "url": "https://video.twimg.com/tweet_video/Fdw7SzOXwAQQ-fA.mp4",
+       "bitrate": 0,
+       "content_type": "video/mp4"
+      }
+     ]
+    }
+   ]
+  },
+  "twitter_card": "player",
+  "color": null,
+  "provider": "twitter",
+  "reposted_by": null
+ }
+}

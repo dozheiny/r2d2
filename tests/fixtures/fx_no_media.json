@@ -1,0 +1,100 @@
+{
+ "code": 200,
+ "message": "OK",
+ "tweet": {
+  "url": "https://x.com/starwars/status/665052190608723968",
+  "id": "665052190608723968",
+  "text": "A new beginning is coming December 18. Watch the official 60 second #TV spot for #StarWars: #TheForceAwakens.\nhttps://amp.twimg.com/v/93ad3568-03d2-47b9-a57b-624b88693acd",
+  "raw_text": {
+   "text": "A new beginning is coming December 18. Watch the official 60 second #TV spot for #StarWars: #TheForceAwakens.\nhttps://t.co/OkSqT2fjWJ",
+   "display_text_range": [
+    0,
+    133
+   ],
+   "facets": [
+    {
+     "type": "hashtag",
+     "indices": [
+      68,
+      71
+     ],
+     "original": "TV"
+    },
+    {
+     "type": "hashtag",
+     "indices": [
+      81,
+      90
+     ],
+     "original": "StarWars"
+    },
+    {
+     "type": "hashtag",
+     "indices": [
+      92,
+      108
+     ],
+     "original": "TheForceAwakens"
+    },
+    {
+     "type": "url",
+     "indices": [
+      110,
+      133
+     ],
+     "original": "https://t.co/OkSqT2fjWJ",
+     "replacement": "https://amp.twimg.com/v/93ad3568-03d2-47b9-a57b-624b88693acd",
+     "display": "amp.twimg.com/v/93ad3568-03d…"
+    }
+   ]
+  },
+  "author": {
+   "screen_name": "starwars",
+   "url": "https://x.com/starwars",
+   "id": "20106852",
+   "followers": 6264665,
+   "following": 342,
+   "likes": 33629,
+   "media_count": 16538,
+   "name": "Star Wars",
+   "description": "The official home of Star Wars. Don't miss an all new season of Star Wars: Ahsoka January 20 on Disney+ & Star Wars: Starfighter May 28, 2027 only in theaters.",
+   "raw_description": {
+    "text": "The official home of Star Wars. Don't miss an all new season of Star Wars: Ahsoka January 20 on Disney+ & Star Wars: Starfighter May 28, 2027 only in theaters.",
+    "facets": []
+   },
+   "location": "",
+   "banner_url": "https://pbs.twimg.com/profile_banners/20106852/1784835831",
+   "avatar_url": "https://pbs.twimg.com/profile_images/2041959940777242624/TQnPe3LT_200x200.jpg",
+   "joined": "Wed Feb 04 23:37:44 +0000 2009",
+   "protected": false,
+   "website": {
+    "url": "http://starwars.com",
+    "display_url": "starwars.com"
+   },
+   "verification": {
+    "verified": true,
+    "verified_at": null,
+    "type": "organization"
+   },
+   "avatar_color": null
+  },
+  "replies": 127,
+  "retweets": 3645,
+  "likes": 4709,
+  "bookmarks": 1,
+  "quotes": 3,
+  "created_at": "Fri Nov 13 06:22:52 +0000 2015",
+  "created_timestamp": 1447395772,
+  "possibly_sensitive": false,
+  "views": null,
+  "is_note_tweet": false,
+  "community_note": null,
+  "lang": "en",
+  "replying_to": null,
+  "replying_to_status": null,
+  "twitter_card": "tweet",
+  "color": null,
+  "provider": "twitter",
+  "reposted_by": null
+ }
+}

@@ -1,0 +1,87 @@
+{
+ "_type": "playlist",
+ "id": "1577719286659006464",
+ "title": "Ultima - Test",
+ "description": "Test https://t.co/Y3KEZD7Dad",
+ "uploader": "Ultima",
+ "uploader_id": "UltimaShadowX",
+ "webpage_url": "https://x.com/UltimaShadowX/status/1577719286659006464",
+ "entries": [
+  {
+   "id": "1577719236209922048",
+   "title": "Ultima - Test #1",
+   "description": "Test https://t.co/Y3KEZD7Dad",
+   "uploader": "Ultima",
+   "uploader_id": "UltimaShadowX",
+   "channel": null,
+   "width": 1280,
+   "height": 720,
+   "duration": 4.266,
+   "ext": "mp4",
+   "webpage_url": "https://twitter.com/UltimaShadowX/status/1577719286659006464",
+   "extractor_key": "Twitter",
+   "requested_downloads": [
+    {
+     "filepath": "/JOB/1.mp4"
+    }
+   ]
+  },
+  {
+   "id": "1577719236201414657",
+   "title": "Ultima - Test #2",
+   "description": "Test https://t.co/Y3KEZD7Dad",
+   "uploader": "Ultima",
+   "uploader_id": "UltimaShadowX",
+   "channel": null,
+   "width": 1280,
+   "height": 720,
+   "duration": 2.1,
+   "ext": "mp4",
+   "webpage_url": "https://twitter.com/UltimaShadowX/status/1577719286659006464",
+   "extractor_key": "Twitter",
+   "requested_downloads": [
+    {
+     "filepath": "/JOB/2.mp4"
+    }
+   ]
+  },
+  {
+   "id": "1577719236209872897",
+   "title": "Ultima - Test #3",
+   "description": "Test https://t.co/Y3KEZD7Dad",
+   "uploader": "Ultima",
+   "uploader_id": "UltimaShadowX",
+   "channel": null,
+   "width": 1280,
+   "height": 720,
+   "duration": 4.766,
+   "ext": "mp4",
+   "webpage_url": "https://twitter.com/UltimaShadowX/status/1577719286659006464",
+   "extractor_key": "Twitter",
+   "requested_downloads": [
+    {
+     "filepath": "/JOB/3.mp4"
+    }
+   ]
+  },
+  {
+   "id": "1577719236214022144",
+   "title": "Ultima - Test #4",
+   "description": "Test https://t.co/Y3KEZD7Dad",
+   "uploader": "Ultima",
+   "uploader_id": "UltimaShadowX",
+   "channel": null,
+   "width": 1280,
+   "height": 720,
+   "duration": 3.7,
+   "ext": "mp4",
+   "webpage_url": "https://twitter.com/UltimaShadowX/status/1577719286659006464",
+   "extractor_key": "Twitter",
+   "requested_downloads": [
+    {
+     "filepath": "/JOB/4.mp4"
+    }
+   ]
+  }
+ ]
+}
