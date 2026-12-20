@@ -64,6 +64,13 @@ docker compose logs -f
 
 `./data` keeps the file_id cache; `./cookies` is mounted read-only.
 
+### Behind a proxy
+
+If Telegram is only reachable through a proxy, set `TELEGRAM_PROXY` (or the usual `HTTPS_PROXY`,
+which downloads use too). In Docker, `127.0.0.1` is the container itself: point it at the host
+instead (e.g. `http://host.docker.internal:2080` with
+`extra_hosts: ["host.docker.internal:host-gateway"]`), or run with `network_mode: host`.
+
 ## Configuration (`.env`)
 
 | Variable | Required | Default | Meaning |
@@ -75,6 +82,7 @@ docker compose logs -f
 | `MAX_CONCURRENT_JOBS` | no | 4 | Links processed at the same time |
 | `DATA_DIR` | no | `data` | Where the cache database lives |
 | `LOG_LEVEL` | no | INFO | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| `TELEGRAM_PROXY` | no | from `HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY` | Proxy for api.telegram.org (`http://` or `socks5://`) |
 
 ## When a site changes
 

@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.28",
     "gallery-dl>=1.32.22",
     "yt-dlp>=2026.12.12",
+    "aiohttp-socks>=0.10",
 ]
 
 [project.scripts]

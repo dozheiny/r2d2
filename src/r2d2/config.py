@@ -37,6 +37,17 @@ def _chat_ids(env: Mapping[str, str]) -> frozenset[int]:
         raise ConfigError(f"ALLOWED_CHAT_IDS must be comma-separated integers, got {raw!r}") from None
 
 
+_PROXY_VARS = ("TELEGRAM_PROXY", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "HTTP_PROXY", "http_proxy")
+
+
+def _telegram_proxy(env: Mapping[str, str]) -> str | None:
+    """aiogram ignores proxy env vars, so pick one up explicitly (TELEGRAM_PROXY wins)."""
+    for name in _PROXY_VARS:
+        if value := _get(env, name):
+            return value
+    return None
+
+
 @dataclass(frozen=True)
 class Settings:
     bot_token: str
@@ -46,6 +57,7 @@ class Settings:
     max_concurrent_jobs: int = 4
     data_dir: Path = Path("data")
     log_level: str = "INFO"
+    telegram_proxy: str | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -69,4 +81,5 @@ class Settings:
             max_concurrent_jobs=jobs,
             data_dir=Path(_get(env, "DATA_DIR") or "data"),
             log_level=(_get(env, "LOG_LEVEL") or "INFO").upper(),
+            telegram_proxy=_telegram_proxy(env),
         )

@@ -55,3 +55,17 @@ def test_link_key():
 def test_error_copy():
     assert NotFound.user_message == "Couldn't open that post — it may be private or deleted."
     assert NoMedia.user_message is None
+
+
+@pytest.mark.parametrize(
+    "extra,expected",
+    [
+        ({}, None),
+        ({"HTTPS_PROXY": "http://127.0.0.1:2080"}, "http://127.0.0.1:2080"),
+        ({"https_proxy": "http://127.0.0.1:2081"}, "http://127.0.0.1:2081"),
+        ({"ALL_PROXY": "socks5://127.0.0.1:1080"}, "socks5://127.0.0.1:1080"),
+        ({"HTTPS_PROXY": "http://env:1", "TELEGRAM_PROXY": "socks5://tg:2"}, "socks5://tg:2"),
+    ],
+)
+def test_telegram_proxy_from_env(extra, expected):
+    assert Settings.from_env({**BASE, **extra}).telegram_proxy == expected

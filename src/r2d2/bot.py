@@ -7,6 +7,7 @@ import logging
 import os
 
 from aiogram import Bot, Dispatcher, F, Router
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.types import Message
 
 from r2d2.cache import FileCache
@@ -46,6 +47,11 @@ def links_from_message(message: Message) -> list[Link]:
     return find_links(text, hidden)
 
 
+def make_bot(settings: Settings) -> Bot:
+    session = AiohttpSession(proxy=settings.telegram_proxy) if settings.telegram_proxy else None
+    return Bot(settings.bot_token, session=session)
+
+
 def build_dispatcher(gate: AccessGate, runner: JobRunner) -> Dispatcher:
     router = Router(name="links")
     running: set[asyncio.Task] = set()
@@ -76,7 +82,7 @@ async def main() -> None:
 
     configure_gallerydl(settings.ig_cookies, settings.x_cookies)
     client = make_client()
-    bot = Bot(settings.bot_token)
+    bot = make_bot(settings)
     runner = JobRunner(
         bot=bot,
         cache=FileCache(settings.data_dir / "cache.sqlite3"),
@@ -86,6 +92,8 @@ async def main() -> None:
     dp = build_dispatcher(AccessGate(settings.allowed_chat_ids), runner)
 
     log.info("serving chats: %s", ", ".join(str(c) for c in sorted(settings.allowed_chat_ids)))
+    if settings.telegram_proxy:
+        log.info("reaching Telegram through proxy %s", settings.telegram_proxy.split("@")[-1])
     if settings.ig_cookies is None:
         log.warning("IG_COOKIES is not set: Instagram photo posts will fail, reels still work")
     try:

@@ -98,3 +98,18 @@ def test_rejected_token_is_config_error(monkeypatch, capsys):
         entry.run()
     assert exit_info.value.code == 2
     assert "config error: Telegram rejected BOT_TOKEN" in capsys.readouterr().err
+
+
+async def test_make_bot_uses_proxy():
+    from r2d2.bot import make_bot
+    from r2d2.config import Settings
+
+    base = {"BOT_TOKEN": "123456:" + "A" * 35, "ALLOWED_CHAT_IDS": "-1"}
+    proxied = make_bot(Settings.from_env({**base, "HTTPS_PROXY": "http://127.0.0.1:2080"}))
+    direct = make_bot(Settings.from_env(base))
+    try:
+        assert proxied.session.proxy == "http://127.0.0.1:2080"
+        assert direct.session.proxy is None
+    finally:
+        await proxied.session.close()
+        await direct.session.close()
