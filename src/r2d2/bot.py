@@ -47,8 +47,11 @@ def links_from_message(message: Message) -> list[Link]:
     return find_links(text, hidden)
 
 
+TELEGRAM_TIMEOUT = 300  # seconds per Bot API request; uploads of up to 50 MB per file need it
+
+
 def make_bot(settings: Settings) -> Bot:
-    session = AiohttpSession(proxy=settings.telegram_proxy) if settings.telegram_proxy else None
+    session = AiohttpSession(proxy=settings.telegram_proxy, timeout=TELEGRAM_TIMEOUT)
     return Bot(settings.bot_token, session=session)
 
 

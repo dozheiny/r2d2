@@ -110,6 +110,8 @@ async def test_make_bot_uses_proxy():
     try:
         assert proxied.session.proxy == "http://127.0.0.1:2080"
         assert direct.session.proxy is None
+        # uploads of up to 50 MB (or albums of several) need far more than aiogram's 60 s default
+        assert proxied.session.timeout == direct.session.timeout == 300
     finally:
         await proxied.session.close()
         await direct.session.close()
