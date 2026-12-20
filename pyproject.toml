@@ -11,6 +11,9 @@ dependencies = [
     "yt-dlp>=2026.12.12",
 ]
 
+[project.scripts]
+r2d2 = "r2d2.__main__:run"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
