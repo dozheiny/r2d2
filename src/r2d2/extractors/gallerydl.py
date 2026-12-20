@@ -21,6 +21,12 @@ _X_TYPES = {"photo": MediaKind.PHOTO, "video": MediaKind.VIDEO, "animated_gif": 
 
 def configure_gallerydl(ig_cookies: Path | None, x_cookies: Path | None) -> None:
     gdl_config.set(("extractor",), "timeout", 20)
+    # Defaults are built for bulk scraping (Instagram: 6-12 s between requests, 4 x 60 s on HTTP 429).
+    # A chat bot fetches one post at a time and must answer in seconds; still pace Instagram a little
+    # to limit the risk of the cookie account being flagged.
+    gdl_config.set(("extractor",), "retries", 1)
+    gdl_config.set(("extractor",), "sleep-429", 10)
+    gdl_config.set(("extractor", "instagram"), "sleep-request", "2.0-4.0")
     # "merged": progressive mp4 that already contains the sound, no DASH/ytdl step.
     gdl_config.set(("extractor", "instagram"), "videos", "merged")
     gdl_config.set(("extractor", "instagram"), "audio", False)

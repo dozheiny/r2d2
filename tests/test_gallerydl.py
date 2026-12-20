@@ -105,3 +105,12 @@ def test_login_redirect_is_login_required(message):
 
 def test_other_abort_is_generic():
     assert isinstance(gallerydl_error(exception.AbortExtraction("'Unavailable'")), ExtractError)
+
+
+def test_configure_bounds_waiting(tmp_path):
+    configure_gallerydl(None, None)
+    # Instagram's default pacing is 6-12 s between requests and 4 x 60 s on HTTP 429;
+    # a group chat bot must answer in seconds, so wait less and give up sooner.
+    assert gdl_config.get(("extractor", "instagram"), "sleep-request") == "2.0-4.0"
+    assert gdl_config.get(("extractor",), "sleep-429") == 10
+    assert gdl_config.get(("extractor",), "retries") == 1
