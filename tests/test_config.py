@@ -69,3 +69,22 @@ def test_error_copy():
 )
 def test_telegram_proxy_from_env(extra, expected):
     assert Settings.from_env({**BASE, **extra}).telegram_proxy == expected
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"ALL_PROXY": "socks5h://127.0.0.1:1080"},
+        {"HTTPS_PROXY": "https://proxy.example:443"},
+        {"HTTPS_PROXY": "http://proxy.example"},
+        {"TELEGRAM_PROXY": "ftp://proxy.example:21"},
+    ],
+)
+def test_unusable_telegram_proxy_is_config_error(extra):
+    with pytest.raises(ConfigError, match="TELEGRAM_PROXY"):
+        Settings.from_env({**BASE, **extra})
+
+
+def test_explicit_telegram_proxy_overrides_unusable_env():
+    s = Settings.from_env({**BASE, "ALL_PROXY": "socks5h://h:1", "TELEGRAM_PROXY": "socks5://127.0.0.1:1080"})
+    assert s.telegram_proxy == "socks5://127.0.0.1:1080"

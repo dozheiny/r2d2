@@ -78,3 +78,11 @@ async def test_make_client_defaults():
     async with make_client() as client:
         assert client.headers["user-agent"] == BROWSER_UA
         assert client.follow_redirects is True
+
+
+async def test_make_client_accepts_socks_proxy_env(monkeypatch):
+    for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:1080")
+    async with make_client() as client:
+        assert client.follow_redirects is True

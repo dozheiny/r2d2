@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 class ConfigError(Exception):
@@ -40,10 +41,23 @@ def _chat_ids(env: Mapping[str, str]) -> frozenset[int]:
 _PROXY_VARS = ("TELEGRAM_PROXY", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "HTTP_PROXY", "http_proxy")
 
 
+_TELEGRAM_PROXY_SCHEMES = {"http", "socks4", "socks5"}  # what aiogram's proxy connector (python-socks) accepts
+
+
 def _telegram_proxy(env: Mapping[str, str]) -> str | None:
     """aiogram ignores proxy env vars, so pick one up explicitly (TELEGRAM_PROXY wins)."""
     for name in _PROXY_VARS:
         if value := _get(env, name):
+            parsed = urlsplit(value)
+            try:
+                port = parsed.port
+            except ValueError:
+                port = None
+            if parsed.scheme not in _TELEGRAM_PROXY_SCHEMES or not parsed.hostname or port is None:
+                raise ConfigError(
+                    f"{name}={value!r} can't be used to reach Telegram; set TELEGRAM_PROXY to an "
+                    "http://host:port, socks4://host:port or socks5://host:port URL"
+                )
             return value
     return None
 
