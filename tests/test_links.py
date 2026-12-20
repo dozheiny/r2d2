@@ -93,3 +93,20 @@ def test_extra_urls_and_cap():
         extra_urls=[f"https://x.com/a/status/10000{i}" for i in range(2, 9)],
     )
     assert [link.post_id for link in links] == ["100001", "100002", "100003", "100004", "100005"]
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://www.instagram.com/share/reel/BAJkZ3xYz1/", "https://www.instagram.com/share/reel/BAJkZ3xYz1/"),
+        ("https://instagram.com/share/p/BAJkZ3xYz1?igsh=x", "https://www.instagram.com/share/p/BAJkZ3xYz1/"),
+        ("https://www.instagram.com/share/BAJkZ3xYz1/", "https://www.instagram.com/share/BAJkZ3xYz1/"),
+    ],
+)
+def test_instagram_share_links_keep_share_form(url, expected):
+    # share tokens are not shortcodes: gallery-dl must follow the share redirect itself
+    assert find_links(url) == [Link(Site.INSTAGRAM, "share:BAJkZ3xYz1", expected)]
+
+
+def test_story_highlights_are_out_of_scope():
+    assert find_links("https://www.instagram.com/stories/highlights/17900000000000000/") == []

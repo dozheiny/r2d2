@@ -22,14 +22,22 @@ _X_RE = re.compile(
 _IG_POST_RE = re.compile(
     _START
     + r"(?:www\.|m\.)?(?:instagram|ddinstagram)\.com"
-    + r"/(?:[A-Za-z0-9_.]{1,30}/)?(?:p|reels?|tv)/(?P<code>[A-Za-z0-9_-]{5,})",
+    + r"/(?:(?!share/|stories/)[A-Za-z0-9_.]{1,30}/)?(?:p|reels?|tv)/(?P<code>[A-Za-z0-9_-]{5,})",
     re.IGNORECASE,
 )
 
 _IG_STORY_RE = re.compile(
     _START
     + r"(?:www\.|m\.)?(?:instagram|ddinstagram)\.com"
-    + r"/stories/(?P<user>[A-Za-z0-9_.]{1,30})/(?P<id>\d{5,25})",
+    + r"/stories/(?!highlights/)(?P<user>[A-Za-z0-9_.]{1,30})/(?P<id>\d{5,25})",
+    re.IGNORECASE,
+)
+
+# Share links carry a token, not a shortcode: keep the share form so gallery-dl can follow its redirect.
+_IG_SHARE_RE = re.compile(
+    _START
+    + r"(?:www\.|m\.)?(?:instagram|ddinstagram)\.com"
+    + r"/share/(?:(?P<kind>p|reels?|tv)/)?(?P<token>[A-Za-z0-9_-]{5,})",
     re.IGNORECASE,
 )
 
@@ -54,6 +62,10 @@ def _links_in(text: str) -> list[Link]:
                 ),
             )
         )
+    for m in _IG_SHARE_RE.finditer(text):
+        token, kind = m["token"], m["kind"]
+        path = f"{kind.lower()}/{token}" if kind else token
+        found.append((m.start(), Link(Site.INSTAGRAM, f"share:{token}", f"https://www.instagram.com/share/{path}/")))
     found.sort(key=lambda pair: pair[0])
     return [link for _, link in found]
 
