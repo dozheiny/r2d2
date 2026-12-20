@@ -1,0 +1,8 @@
+services:
+  r2d2:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./cookies:/app/cookies:ro
+    restart: unless-stopped
