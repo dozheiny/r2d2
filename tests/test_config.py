@@ -1,0 +1,57 @@
+from pathlib import Path
+
+import pytest
+
+from r2d2.config import ConfigError, Settings
+from r2d2.errors import NoMedia, NotFound
+from r2d2.models import Link, Site
+
+BASE = {"BOT_TOKEN": "123:abc", "ALLOWED_CHAT_IDS": "-1001234567890, -42"}
+
+
+def test_parses_required_and_defaults():
+    s = Settings.from_env(BASE)
+    assert s.bot_token == "123:abc"
+    assert s.allowed_chat_ids == frozenset({-1001234567890, -42})
+    assert s.ig_cookies is None and s.x_cookies is None
+    assert s.max_concurrent_jobs == 4 and s.data_dir == Path("data") and s.log_level == "INFO"
+
+
+def test_optional_values_override_defaults(tmp_path):
+    s = Settings.from_env({**BASE, "MAX_CONCURRENT_JOBS": "2", "DATA_DIR": str(tmp_path), "LOG_LEVEL": "debug"})
+    assert s.max_concurrent_jobs == 2 and s.data_dir == tmp_path and s.log_level == "DEBUG"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {},
+        {"BOT_TOKEN": "x"},
+        {**BASE, "BOT_TOKEN": ""},
+        {**BASE, "ALLOWED_CHAT_IDS": ""},
+        {**BASE, "ALLOWED_CHAT_IDS": "abc"},
+        {**BASE, "ALLOWED_CHAT_IDS": " , "},
+        {**BASE, "MAX_CONCURRENT_JOBS": "0"},
+    ],
+)
+def test_rejects_missing_token_or_allowlist(env):
+    with pytest.raises(ConfigError):
+        Settings.from_env(env)
+
+
+def test_cookie_path_must_exist(tmp_path):
+    with pytest.raises(ConfigError):
+        Settings.from_env({**BASE, "IG_COOKIES": str(tmp_path / "nope.txt")})
+    f = tmp_path / "ig.txt"
+    f.write_text("# Netscape HTTP Cookie File\n")
+    assert Settings.from_env({**BASE, "IG_COOKIES": str(f)}).ig_cookies == f
+    assert Settings.from_env({**BASE, "X_COOKIES": str(f)}).x_cookies == f
+
+
+def test_link_key():
+    assert Link(Site.X, "123", "https://x.com/i/status/123").key == "x:123"
+
+
+def test_error_copy():
+    assert NotFound.user_message == "Couldn't open that post — it may be private or deleted."
+    assert NoMedia.user_message is None
