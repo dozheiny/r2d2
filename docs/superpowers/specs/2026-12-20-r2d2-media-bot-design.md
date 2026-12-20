@@ -4,12 +4,15 @@ Date: 2026-12-20 · Status: approved design, pending spec review
 
 ## 1. Goal
 
-A Telegram bot that lives in the owner's group chats (and private chats with
-allowed users). When someone posts an Instagram or X/Twitter link, the bot
-replies to that message with the post's media — photos, videos and GIFs — and
-the post's caption. It must feel fast.
+A Telegram bot that the owner adds to group chats. It works only in the
+groups whose ids the owner configures. When anyone in one of those groups
+posts an Instagram or X/Twitter link, the bot replies to that message with the
+post's media — photos, videos and GIFs — and the post's caption. It does
+nothing else: no commands, no private-chat use, no reaction to messages
+without links. It must feel fast.
 
-Out of scope: TikTok, audio extraction / MP3 buttons, X Spaces, Instagram
+Out of scope: private chats, bot commands, TikTok, audio extraction / MP3
+buttons, X Spaces, Instagram
 profiles/highlights/saved collections, quote-tweet media, text-only tweets,
 inline mode, a public multi-tenant deployment.
 
@@ -17,7 +20,7 @@ inline mode, a public multi-tenant deployment.
 
 | Topic | Decision |
 |---|---|
-| Audience | Owner's group chats + private chats of allow-listed users |
+| Audience | Only the group ids the owner configures (`ALLOWED_CHAT_IDS`, required); everything else ignored |
 | Upload path | Standard Telegram Bot API (50 MB per file) |
 | Language | Python 3.14 (verified: aiogram 3.34, gallery-dl 1.32.22, yt-dlp 2026.12.12 import on 3.14.4) |
 | Bot framework | aiogram 3 (async) |
@@ -239,13 +242,17 @@ the job runs fresh. Entries never expire (posts rarely change); a
 
 ### 5.9 Bot (`bot.py`)
 
-- Handlers: any text/caption message containing supported links;
-  `/start` and `/help` (short usage); `/id` (replies with chat id and user id,
-  works everywhere, so the owner can fill the allowlist).
-- Access: a message is served if `chat.id ∈ ALLOWED_CHAT_IDS`, or it is a
-  private chat with `from.id ∈ ALLOWED_USER_IDS`. Everything else is ignored
-  silently (logged at debug). Both lists empty → bot logs a startup warning
-  and serves nobody except `/id`.
+- One handler: messages in groups/supergroups whose text or caption contains
+  supported links. No commands. Private chats, channels and messages without
+  links are ignored silently.
+- Access: the bot serves only chats whose id is in `ALLOWED_CHAT_IDS`.
+  Messages from any other chat (other groups, private chats, channels) are
+  ignored without a reply. The first time the bot sees a message from a
+  group that is not allowed, it logs that group's id and title once at
+  WARNING ("not in ALLOWED_CHAT_IDS: -100123… 'Group title'"), so the owner
+  can add the bot to a group, post anything, and copy the id from the log.
+- Startup: `ALLOWED_CHAT_IDS` empty or unparsable → the bot exits with a clear
+  error instead of starting.
 - Groups require BotFather `/setprivacy` → Disable (documented in README),
   otherwise the bot only sees commands.
 - Each link is handled in its own task so a slow video does not block other
@@ -258,7 +265,7 @@ the job runs fresh. Entries never expire (posts rarely change); a
 | `NotFound` / private | "Couldn't open that post — it may be private or deleted." |
 | `LoginRequired` (IG, all fallbacks failed) | "Instagram wants a login for this one. The bot owner needs to refresh the cookies file." |
 | `TooLarge` | "That video is over Telegram's 50 MB limit for bots and couldn't be shrunk enough." |
-| Post has no media | silent in groups; "That post has no photos or videos." in private |
+| Post has no media (e.g. text-only tweet) | no reply |
 | Anything else | "Couldn't download that one, sorry." (full traceback logged) |
 
 ## 6. Configuration (`.env`)
@@ -266,8 +273,7 @@ the job runs fresh. Entries never expire (posts rarely change); a
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
 | `BOT_TOKEN` | yes | — | From BotFather |
-| `ALLOWED_CHAT_IDS` | no | empty | Comma-separated group/chat ids |
-| `ALLOWED_USER_IDS` | no | empty | Comma-separated user ids for private use |
+| `ALLOWED_CHAT_IDS` | yes | — | Comma-separated group ids the bot works in (e.g. `-1001234567890`); nothing else is served |
 | `IG_COOKIES` | no | empty | Path to Netscape cookies.txt for Instagram |
 | `X_COOKIES` | no | empty | Optional cookies.txt for gallery-dl/yt-dlp X fallback |
 | `MAX_CONCURRENT_JOBS` | no | 4 | Parallel link jobs |
@@ -281,9 +287,11 @@ the job runs fresh. Entries never expire (posts rarely change); a
 - `uv run python -m r2d2` locally.
 - `Dockerfile` (`python:3.14-slim` + ffmpeg) and `docker-compose.yml`
   mounting `./data` and `./cookies`, `restart: unless-stopped`.
-- `README.md`: BotFather setup (token, `/setprivacy` → Disable), getting ids
-  with `/id`, exporting Instagram cookies from a spare account, running,
-  updating gallery-dl/yt-dlp when sites change.
+- `README.md`: BotFather setup (token, `/setprivacy` → Disable, adding the
+  bot to a group), finding the group id in the log and putting it in
+  `ALLOWED_CHAT_IDS`,
+  exporting Instagram cookies from a spare account, running, updating
+  gallery-dl/yt-dlp when sites change.
 
 ## 8. Testing
 
@@ -314,3 +322,6 @@ on it.
 - Instagram may flag the cookie account for automated use: use a spare
   account, keep `MAX_CONCURRENT_JOBS` modest.
 - 50 MB cap: long high-bitrate videos are re-encoded (slower) or refused.
+- Strangers can still add the bot to their groups, but it stays silent there
+  (allowlist). Optionally turn off BotFather's "Allow Groups" after adding it
+  to your own groups.
