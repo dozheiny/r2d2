@@ -5,6 +5,7 @@ import subprocess
 import sys
 from datetime import datetime
 
+import pytest
 from aiogram.types import Chat, Message, MessageEntity, Update, User
 
 from r2d2.bot import AccessGate, build_dispatcher, links_from_message
@@ -81,3 +82,19 @@ def test_main_exits_on_bad_config():
     env = {**os.environ, "BOT_TOKEN": "", "ALLOWED_CHAT_IDS": ""}
     r = subprocess.run([sys.executable, "-m", "r2d2"], capture_output=True, text=True, env=env, timeout=60)
     assert r.returncode == 2 and "config error" in r.stderr
+
+
+def test_rejected_token_is_config_error(monkeypatch, capsys):
+    from aiogram.exceptions import TelegramUnauthorizedError
+    from aiogram.methods import GetMe
+
+    import r2d2.__main__ as entry
+
+    async def rejected():
+        raise TelegramUnauthorizedError(method=GetMe(), message="Unauthorized")
+
+    monkeypatch.setattr(entry, "main", rejected)
+    with pytest.raises(SystemExit) as exit_info:
+        entry.run()
+    assert exit_info.value.code == 2
+    assert "config error: Telegram rejected BOT_TOKEN" in capsys.readouterr().err
