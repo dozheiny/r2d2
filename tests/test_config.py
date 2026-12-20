@@ -88,3 +88,15 @@ def test_unusable_telegram_proxy_is_config_error(extra):
 def test_explicit_telegram_proxy_overrides_unusable_env():
     s = Settings.from_env({**BASE, "ALL_PROXY": "socks5h://h:1", "TELEGRAM_PROXY": "socks5://127.0.0.1:1080"})
     assert s.telegram_proxy == "socks5://127.0.0.1:1080"
+
+
+def test_env_example_loads_once_token_is_filled_in():
+    """Following the README in order (copy .env.example, set BOT_TOKEN) must not fail on startup."""
+    example = Path(__file__).parent.parent / ".env.example"
+    env = {}
+    for line in example.read_text().splitlines():
+        if line.strip() and not line.lstrip().startswith("#"):
+            key, _, value = line.partition("=")
+            env[key.strip()] = value.strip()
+    env["BOT_TOKEN"] = "123:abc"
+    assert Settings.from_env(env).allowed_chat_ids
