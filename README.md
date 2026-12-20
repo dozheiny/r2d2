@@ -53,9 +53,11 @@ expired: export them again.
 Needs Python ≥ 3.12, [uv](https://docs.astral.sh/uv/) and `ffmpeg`.
 
 ```sh
-uv sync
-uv run --env-file .env python -m r2d2
+make install   # uv sync
+make run       # uv run --env-file .env python -m r2d2
 ```
+
+`make` alone lists every target (tests, smoke check, Docker, updating extractors).
 
 Or with Docker:
 
@@ -105,13 +107,14 @@ or run with `network_mode: host`.
 Instagram and X change often; the fix is usually a newer gallery-dl / yt-dlp:
 
 ```sh
-uv lock --upgrade-package gallery-dl --upgrade-package yt-dlp
-uv sync            # or: docker compose up -d --build
+make update-extractors   # upgrades gallery-dl + yt-dlp, then runs the tests
+make docker-up           # if you run it in Docker
 ```
 
 Check a link without Telegram (prints source, files, sizes and the send plan):
 
 ```sh
+make smoke URL=https://x.com/...   # uses PROXY / IG_COOKIES / X_COOKIES from .env
 uv run python scripts/smoke.py https://x.com/... [--ig-cookies cookies/instagram.txt] [--keep]
 ```
 
@@ -127,7 +130,7 @@ uv run python scripts/smoke.py https://x.com/... [--ig-cookies cookies/instagram
 ## Development
 
 ```sh
-uv run pytest
+make test   # uv run pytest -q
 ```
 
 Unit tests run offline against responses captured from the live services (`tests/fixtures/`);

@@ -66,11 +66,16 @@ def report(link, post, media, caption, ops, t_extract: float, t_total: float) ->
     print(f"plan     {[op.method for op in ops]}")
 
 
+def _env_path(name: str) -> Path | None:
+    value = os.environ.get(name, "").strip()
+    return Path(value) if value else None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("url")
-    parser.add_argument("--ig-cookies", type=Path)
-    parser.add_argument("--x-cookies", type=Path)
+    parser.add_argument("--ig-cookies", type=Path, default=_env_path("IG_COOKIES"), help="default: $IG_COOKIES")
+    parser.add_argument("--x-cookies", type=Path, default=_env_path("X_COOKIES"), help="default: $X_COOKIES")
     parser.add_argument("--keep", action="store_true", help="keep downloaded files and print their folder")
     parser.add_argument(
         "--proxy",
