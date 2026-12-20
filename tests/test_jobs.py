@@ -1,15 +1,15 @@
 import asyncio
-from contextlib import asynccontextmanager
+import logging
+import re
 from types import SimpleNamespace
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import SendPhoto
 
-from r2d2 import jobs
 from r2d2.cache import FileCache
 from r2d2.errors import NoMedia, NotFound
-from r2d2.jobs import JobRunner
+from r2d2.jobs import JobRunner, upload_action
 from r2d2.models import Link, LocalMedia, MediaItem, MediaKind, Post, Site
 from r2d2.sender import OutMedia, SendOp
 
@@ -18,11 +18,18 @@ CACHED = [SendOp("photo", [OutMedia("photo", "fid-cached")], caption="cap")]
 
 
 class FakeBot:
-    def __init__(self):
-        self.messages = []
+    id = 42
+
+    def __init__(self, events=None):
+        self.messages, self.actions = [], []
+        self.events = events if events is not None else []
 
     async def send_message(self, **kw):
         self.messages.append(kw)
+
+    async def send_chat_action(self, **kw):
+        self.actions.append(kw)
+        self.events.append(kw["action"])
 
 
 class Pipeline:
@@ -55,15 +62,6 @@ class Pipeline:
             self.stale_first_send = False
             raise TelegramBadRequest(method=SendPhoto(chat_id=1, photo="x"), message="Bad Request: wrong file identifier")
         return [SendOp(op.method, [OutMedia(m.type, f"fid-{chat_id}") for m in op.media], op.caption, op.text) for op in ops]
-
-
-@pytest.fixture(autouse=True)
-def no_chat_action(monkeypatch):
-    @asynccontextmanager
-    async def fake(**kwargs):
-        yield
-
-    monkeypatch.setattr(jobs, "ChatActionSender", fake)
 
 
 def runner(tmp_path, pipe, bot=None):
@@ -153,3 +151,64 @@ async def test_stale_file_id_refetches(tmp_path):
     await r.handle(LINK, -100, 7)
     assert pipe.extract_calls == 1 and len(pipe.sends) == 2 and bot.messages == []
     assert (await cache.get(LINK.key))[0].media[0].file == "fid--100"
+
+
+def media(kind, as_document=False):
+    return LocalMedia(kind, None, 10, 10, as_document=as_document)
+
+
+@pytest.mark.parametrize(
+    "items,action",
+    [
+        ([media(MediaKind.PHOTO)], "upload_photo"),
+        ([media(MediaKind.PHOTO), media(MediaKind.VIDEO)], "upload_video"),
+        ([media(MediaKind.GIF)], "upload_video"),
+        ([media(MediaKind.PHOTO, as_document=True)], "upload_document"),
+        ([media(MediaKind.PHOTO), media(MediaKind.PHOTO, as_document=True)], "upload_photo"),
+    ],
+)
+def test_upload_action_follows_media(items, action):
+    assert upload_action(items) == action
+
+
+class VideoPipeline(Pipeline):
+    """A video post whose fetch and send take a moment, logging each phase into ``events``."""
+
+    def __init__(self, events):
+        super().__init__()
+        self.events = events
+
+    async def extract(self, link, ctx, workdir):
+        await asyncio.sleep(0.02)
+        self.events.append("extract")
+        return Post(link, link.url, None, None, "", [MediaItem(MediaKind.VIDEO, "u")], "fake")
+
+    async def download(self, client, post, workdir):
+        path = workdir / "01.mp4"
+        path.write_bytes(b"x")
+        self.events.append("download")
+        return [LocalMedia(MediaKind.VIDEO, path, 10, 10, 1.0)]
+
+    async def send(self, bot, chat_id, reply_to, ops, thread_id=None):
+        await asyncio.sleep(0.02)
+        self.events.append("send")
+        return await super().send(bot, chat_id, reply_to, ops, thread_id)
+
+
+async def test_shows_typing_while_fetching_then_uploading_video(tmp_path, caplog):
+    caplog.set_level(logging.INFO, logger="r2d2.jobs")
+    events = []
+    bot = FakeBot(events)
+    r, _, _ = runner(tmp_path, VideoPipeline(events), bot)
+    await r.handle(LINK, -100, 7, thread_id=3)
+    assert events == ["typing", "extract", "download", "upload_video", "send"]
+    assert {(a["chat_id"], a["message_thread_id"]) for a in bot.actions} == {(-100, 3)}
+    assert re.search(r"fetched in \d+\.\ds, uploaded in \d+\.\ds", caplog.text)
+
+
+async def test_cached_resend_shows_no_status(tmp_path):
+    pipe = Pipeline()
+    r, bot, cache = runner(tmp_path, pipe)
+    await cache.put(LINK.key, CACHED)
+    await r.handle(LINK, -100, 7)
+    assert bot.actions == []

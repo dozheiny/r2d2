@@ -10,6 +10,9 @@ r2d2 replies to that message with the post's photos, videos and GIFs, plus the p
   1024-character caption limit is shortened, and the full text follows as a reply.
 - Fast: downloads run in parallel, and a link that was already posted is re-sent instantly from
   Telegram's own copy (file_id cache).
+- Shows what it's doing: "typing…" while it fetches and downloads the post, then
+  "sending video…" (or photo/file) while it uploads. The log line for each post says how long each
+  part took (`fetched in 3.1s, uploaded in 9.4s`).
 
 Sources: X posts come from the FxTwitter API (falls back to gallery-dl, then yt-dlp).
 Instagram posts come from gallery-dl with your cookies file (falls back to yt-dlp, which handles

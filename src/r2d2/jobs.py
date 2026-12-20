@@ -19,10 +19,19 @@ from r2d2.download import download_items
 from r2d2.errors import GENERIC_FAILURE, BotError, ExtractError
 from r2d2.extractors import ExtractContext, extract
 from r2d2.media import prepare
-from r2d2.models import Link, MediaKind
+from r2d2.models import Link, LocalMedia, MediaKind
 from r2d2.sender import SendOp, execute, plan_sends
 
 log = logging.getLogger(__name__)
+
+
+def upload_action(media: list[LocalMedia]) -> str:
+    """The chat status shown while sending: "sending video…", "sending photo…" or "sending file…"."""
+    if any(m.kind in (MediaKind.VIDEO, MediaKind.GIF) for m in media):
+        return "upload_video"
+    if all(m.as_document for m in media):
+        return "upload_document"
+    return "upload_photo"
 
 
 class JobRunner:
@@ -102,22 +111,29 @@ class JobRunner:
             started = time.monotonic()
             workdir = Path(tempfile.mkdtemp(prefix="r2d2-"))
             try:
-                post = await self._extract(link, self.ctx, workdir)
-                moving = any(i.kind in (MediaKind.VIDEO, MediaKind.GIF) for i in post.items)
-                action = "upload_video" if moving else "upload_photo"
-                async with ChatActionSender(bot=self.bot, chat_id=chat_id, message_thread_id=thread_id, action=action):
+                # "typing…" while fetching the post and downloading/preparing its media
+                async with self._status(chat_id, thread_id, "typing"):
+                    post = await self._extract(link, self.ctx, workdir)
                     media = await self._download(self.ctx.client, post, workdir)
                     media = await self._prepare(media, workdir)
-                    if not media:
-                        raise ExtractError("nothing left to send after preparation")
-                    ops = plan_sends(media, build_caption(post))
+                if not media:
+                    raise ExtractError("nothing left to send after preparation")
+                ops = plan_sends(media, build_caption(post))
+                fetched = time.monotonic()
+                # then "sending video…" (or photo/file) while uploading to Telegram
+                async with self._status(chat_id, thread_id, upload_action(media)):
                     sent: list[SendOp] = await self._send(self.bot, chat_id, reply_to, ops, thread_id)
                 await self._remember(link, sent)
                 log.info(
-                    "%s: sent %d item(s) via %s in %.1fs", link.key, len(media), post.source, time.monotonic() - started
+                    "%s: sent %d item(s) via %s, fetched in %.1fs, uploaded in %.1fs",
+                    link.key, len(media), post.source, fetched - started, time.monotonic() - fetched,
                 )
             finally:
                 shutil.rmtree(workdir, ignore_errors=True)
+
+    def _status(self, chat_id: int, thread_id: int | None, action: str) -> ChatActionSender:
+        """Keep a chat status ("typing…", "sending video…") visible while the block runs."""
+        return ChatActionSender(bot=self.bot, chat_id=chat_id, message_thread_id=thread_id, action=action)
 
     async def _remember(self, link: Link, sent: list[SendOp]) -> None:
         try:
